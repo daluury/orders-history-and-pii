@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
     ports:
-      # not 5432, so it does not clash with another PostgreSQL on this computer
+      # 5434 by default, not 5432, so it does not clash with a PostgreSQL already running
+      # on the host (change it with POSTGRES_PORT in .env)
       - "${POSTGRES_PORT:-5434}:5432"
     volumes:
       # named volume: data stays after the container is removed;

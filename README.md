@@ -5,8 +5,6 @@ Two data-engineering tasks on one shared dataset of customers and orders:
 - **Order history (SCD Type 2):** hourly snapshots of current order statuses become a history table, so the status of an order is known for any moment.
 - **Email protection (GDPR):** customer emails are replaced by a pseudonym for lookups and an encrypted value that can be reversed with a key.
 
-The problem statement is inspired by a data-engineering test assignment.
-
 The full problem statement (data, generator, requirements for both parts) is in [docs/problem-statement.md](docs/problem-statement.md).
 
 > Status: work in progress. The generator and the infrastructure are ready, the solutions are being written.
