@@ -7,8 +7,7 @@ def make_faker(seed: int | None = None) -> Faker:
     """Create the only Faker of a run, optionally seeded.
 
     All random choices in the generator must come from this object
-    (``fake.random`` for the standard ``random`` API), so the same seed
-    gives the same data.
+    (`fake.random` is its standard `random` API), so the same seed gives the same data.
     """
     fake = Faker()
     if seed is not None:

@@ -17,10 +17,7 @@ Both parts use one dataset and are linked by `customer_id`. The order history ho
 |:-----|:-----|:-----|
 | customer_id | int | link to orders, not personal on its own |
 | email | text | protected |
-| first_name, last_name | text | personal |
-| phone | text | personal |
 | country | text | |
-| registration_date | date | |
 | subscription_type | text | free / basic / premium |
 
 `stg_orders` (a snapshot of the current state; its content is replaced on every load):
@@ -47,7 +44,7 @@ Built on Faker with one seeded object per run: the same seed gives the same data
 
   Customers get broken emails too: with spaces and upper case, invalid, and duplicated with another case.
 
-The generator also writes the expected results, so a solution can be checked: `expected_history.csv`, `expected_users_quarantine.csv`, and `traps.csv` with the places of the traps.
+The generator also writes the expected results, so a solution can be checked: `expected_history.csv`, `expected_users_quarantine.csv`, and `traps.csv` with the places of the traps. In `expected_history.csv` the version of an order that is missing from a snapshot stays open (the disappearance alone does not change the status); a solution that closes such versions differs there, and `decisions.md` records the choice.
 
 ## Part A: order history (SCD2)
 
@@ -81,9 +78,9 @@ A function in `pii_protection`:
 - replaces `email` with `email_pseudonym` (HMAC with a secret key: the same email always gives the same value, so it can be searched and counted) and `email_encrypted` (encryption with a key, so the original email can be restored);
 - has a separate function that restores the email from `email_encrypted`;
 - sends rows with an invalid email to a quarantine file with the reason instead of failing;
-- passes the other fields unchanged (names and phone: see [decisions.md](decisions.md));
+- passes the other fields unchanged (email is the only personal field in the file, see [decisions.md](decisions.md));
 - keeps keys out of the repository: `.env.example` has variable names only.
 
 A plain hash such as SHA-256 of an email is not enough: emails can be guessed from a dictionary, so a secret key is needed.
 
-The protected result is loaded into the PostgreSQL table `users_protected`, next to the orders. A real service would use an encrypted bucket with restricted access, see [pii-protection.md](pii-protection.md).
+The protected result is loaded into the PostgreSQL table `users_protected`, next to the orders. A real service would use an encrypted bucket with restricted access, see [solutions.md](solutions.md).

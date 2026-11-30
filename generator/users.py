@@ -1,4 +1,7 @@
-"""users.csv generator: customers with personal data.
+"""users.csv generator: customers with an email as the only personal field.
+
+Names are generated only to build realistic emails and are not written to the file
+(data minimisation: the project needs nothing else personal).
 
 In dirty mode a few emails are made non-canonical (spaces, upper case),
 invalid (must go to quarantine) or duplicated (same email, other case).
@@ -6,7 +9,6 @@ The invalid ones are listed in expected_users_quarantine.csv.
 """
 
 import csv
-import datetime
 from pathlib import Path
 
 from faker import Faker
@@ -14,18 +16,9 @@ from faker import Faker
 from generator import config
 from generator.common import weighted_choice
 
-USER_FIELDS = (
-    "customer_id",
-    "email",
-    "first_name",
-    "last_name",
-    "phone",
-    "country",
-    "registration_date",
-    "subscription_type",
-)
+USER_FIELDS = ("customer_id", "email", "country", "subscription_type")
 
-# (how the broken email is built from a normal one, reason for the quarantine)
+# kinds of broken emails; the kind is also the reason written to the quarantine file
 INVALID_KINDS = ("empty", "no_at_sign", "no_domain", "multiple_at", "whitespace_inside")
 
 
@@ -53,13 +46,14 @@ def _messy_case(fake: Faker, email: str) -> str:
 
 
 def _pick_special_ids(fake: Faker, n_users: int) -> dict[int, str]:
-    """Customer ids of dirty rows with their kind (at least one of each)."""
+    """Customer ids of the dirty rows with their kind (at least one of each kind)."""
     rates = (
         ("non_canonical", config.DIRTY_NON_CANONICAL_RATE),
         ("invalid", config.DIRTY_INVALID_RATE),
         ("duplicate", config.DIRTY_DUPLICATE_EMAIL_RATE),
     )
     counts = [(kind, max(1, round(n_users * rate))) for kind, rate in rates]
+    # one sample of different ids, so a user gets at most one kind
     chosen = fake.random.sample(range(1, n_users + 1), k=sum(c for _, c in counts))
     special: dict[int, str] = {}
     position = 0
@@ -74,21 +68,19 @@ def write_users(fake: Faker, n_users: int, mode: str, out_dir: Path) -> dict[str
     """Write users.csv (and the quarantine oracle); return counters."""
     dirty = mode == "dirty"
 
-    # first pass: names and normal emails (the duplicates need a partner email)
+    # all normal emails first: a duplicate copies the email of another, normal user
     names = [(fake.first_name(), fake.last_name()) for _ in range(n_users)]
     emails = [_base_email(fake, i + 1, first, last) for i, (first, last) in enumerate(names)]
     special = _pick_special_ids(fake, n_users) if dirty else {}
     normal_ids = [i for i in range(1, n_users + 1) if i not in special]
 
-    quarantine: list[tuple[int, str, str]] = []
+    quarantine: list[tuple[int, str, str]] = []  # (customer_id, reason, raw email)
     counters = {"non_canonical": 0, "invalid": 0, "duplicate": 0}
-    days = (config.REGISTRATION_TO - config.REGISTRATION_FROM).days
 
     with (out_dir / "users.csv").open("w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(USER_FIELDS)
         for customer_id in range(1, n_users + 1):
-            first, last = names[customer_id - 1]
             email = emails[customer_id - 1]
             kind = special.get(customer_id)
             if kind == "non_canonical":
@@ -103,18 +95,11 @@ def write_users(fake: Faker, n_users: int, mode: str, out_dir: Path) -> dict[str
             if kind:
                 counters[kind] += 1
 
-            registration = config.REGISTRATION_FROM + datetime.timedelta(
-                days=fake.random.randint(0, days)
-            )
             writer.writerow(
                 (
                     customer_id,
                     email,
-                    first,
-                    last,
-                    fake.phone_number(),
                     fake.random_element(config.COUNTRIES),
-                    registration.isoformat(),
                     weighted_choice(fake, config.SUBSCRIPTIONS),
                 )
             )

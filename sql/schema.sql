@@ -15,10 +15,6 @@ CREATE TABLE IF NOT EXISTS users_protected (
     customer_id       integer PRIMARY KEY,
     email_pseudonym   text    NOT NULL,
     email_encrypted   text    NOT NULL,
-    first_name        text,
-    last_name         text,
-    phone             text,
     country           text,
-    registration_date date,
     subscription_type text
 );

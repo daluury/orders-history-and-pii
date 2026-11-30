@@ -33,6 +33,20 @@ def delivered_contents(out: Path) -> list[int]:
     return [int(m["content_snapshot"]) for m in read_csv(out / "manifest.csv")]
 
 
+def versions_in(path: Path) -> set[tuple[str, str, str]]:
+    """(order_id, status, updated_at) of every row of a snapshot file."""
+    return {(r["order_id"], r["status"], r["updated_at"]) for r in read_csv(path)}
+
+
+def late_contents(contents: list[int]) -> list[int]:
+    """Contents that arrive after the next content (older data comes later)."""
+    return [
+        c
+        for c in sorted(set(contents))
+        if c + 1 in contents and contents.index(c) > contents.index(c + 1)
+    ]
+
+
 def is_invalid_email(email: str) -> bool:
     """An email that must go to quarantine: empty, no @, no domain, two @, a space inside."""
     email = email.strip()
@@ -181,13 +195,27 @@ def test_dirty_has_one_snapshot_delivered_twice_in_a_row(dirty):
 
 def test_dirty_has_one_late_snapshot(dirty):
     """Trap 2: one snapshot arrives after the next one (older content comes later)."""
-    contents = delivered_contents(dirty)
-    late = [
-        c
-        for c in sorted(set(contents))
-        if c + 1 in contents and contents.index(c) > contents.index(c + 1)
-    ]
-    assert len(late) == 1
+    assert len(late_contents(delivered_contents(dirty))) == 1
+
+
+def test_dirty_late_snapshot_has_versions_that_no_other_snapshot_has(dirty):
+    """Trap 2 only checks the requirement if the late snapshot adds something new.
+
+    The solution must insert such versions into the history afterwards. A version is
+    unique to the late snapshot when the order changed again before the next snapshot.
+    Holds for the seed used here; some other seeds of `small` give a late snapshot without
+    such versions (chance), `medium` always has them.
+    """
+    manifest = read_csv(dirty / "manifest.csv")
+    [late] = late_contents(delivered_contents(dirty))
+    late_file = next(m["file"] for m in manifest if int(m["content_snapshot"]) == late)
+
+    in_other_contents: set[tuple[str, str, str]] = set()
+    for m in manifest:
+        # a repeated delivery of the late content is a copy, so it is skipped too
+        if int(m["content_snapshot"]) != late:
+            in_other_contents |= versions_in(dirty / m["file"])
+    assert versions_in(dirty / late_file) - in_other_contents
 
 
 def test_dirty_has_duplicated_rows_inside_snapshots(dirty):
@@ -232,6 +260,25 @@ def test_dirty_quarantine_lists_exactly_the_invalid_emails(dirty):
     }
     for q in quarantine:
         assert users[q["customer_id"]] == q["raw_email"]
+
+
+# what the raw email must look like for each reason written to the quarantine file
+REASON_CHECKS = {
+    "empty": lambda email: email == "",
+    "no_at_sign": lambda email: email != "" and "@" not in email,
+    "no_domain": lambda email: email.count("@") == 1 and email.endswith("@"),
+    "multiple_at": lambda email: email.count("@") > 1,
+    "whitespace_inside": lambda email: email.count("@") == 1 and " " in email,
+}
+
+
+def test_dirty_quarantine_reason_matches_the_broken_email(dirty):
+    """The reason in expected_users_quarantine.csv describes how the email is broken."""
+    quarantine = read_csv(dirty / "expected_users_quarantine.csv")
+    assert quarantine
+    for q in quarantine:
+        assert q["reason"] in REASON_CHECKS, q
+        assert REASON_CHECKS[q["reason"]](q["raw_email"]), q
 
 
 def test_dirty_users_have_emails_to_canonicalize_and_a_duplicate_pair(dirty):

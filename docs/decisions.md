@@ -6,6 +6,7 @@ Assumptions, choices between options, performance notes and the comparison of th
 
 - `customer_id` links `stg_orders` and `users.csv`, so orders and customers are one dataset.
 - The generator changes an order at most once per hour, and the expected history contains every version that was visible in at least one delivered snapshot.
+- `users.csv` has no names and no phone: the task protects the email, and a file with open names next to a protected email would defeat the purpose. A real customers file would have them, and they would be masked or removed in the same way (data minimisation).
 - TODO: anything else assumed while writing the solutions.
 
 ## 2. Open choices
@@ -16,9 +17,8 @@ Assumptions, choices between options, performance notes and the comparison of th
 | `valid_to` of the current version | `NULL` / a far-future date | TODO | TODO |
 | Late snapshot with versions that are not in the history yet | insert them in the right place / ignore the late snapshot | TODO | TODO |
 | Reversible email protection | symmetric encryption / separate lookup table | TODO | TODO |
-| First name, last name, phone | keep as is / mask / remove | TODO | TODO |
 | Where the dbt `profiles.yml` lives | in the repository without passwords (`env_var`) / in `~/.dbt/` | TODO | TODO |
-| Where to store the protected result | PostgreSQL table / bucket | PostgreSQL table `users_protected` (orders are next to it); a bucket for a real service, see `pii-protection.md` | |
+| Where to store the protected result | PostgreSQL table / bucket | PostgreSQL table `users_protected` (orders are next to it); a bucket for a real service, see `solutions.md` | |
 
 ## 3. Performance notes
 

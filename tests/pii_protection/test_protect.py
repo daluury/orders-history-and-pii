@@ -1,7 +1,7 @@
 """Basic checks for the email protection.
 
 Each check is a stub: write the setup and the assertion. Test data: users.csv from
-``uv run python -m generator --size small --mode dirty`` (non-canonical, invalid and
+`uv run python -m generator --size small --mode dirty` (non-canonical, invalid and
 duplicated emails are there; the expected quarantine is in expected_users_quarantine.csv).
 """
 

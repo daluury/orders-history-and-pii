@@ -2,8 +2,9 @@
 
     uv run python -m scripts.replay data/small-dirty --call "CALL apply_scd2()"
 
-After every snapshot is loaded into stg_orders, the SQL given in --call runs
-(your SCD2 procedure). Without --call only the loading is repeated.
+manifest.csv lists the files in the order they arrived, including a repeated and a late
+snapshot. After each file is loaded into stg_orders, the SQL given in --call runs (your
+SCD2 procedure). Without --call only the loading is repeated.
 """
 
 import argparse
