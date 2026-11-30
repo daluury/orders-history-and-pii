@@ -13,6 +13,7 @@ from pathlib import Path
 from scripts.db import connect
 
 COLUMNS = ("order_id", "customer_id", "status", "valid_from", "valid_to", "is_current")
+# every value is turned into text in the same format as the CSV, so rows compare as strings
 QUERY = """
     SELECT order_id, customer_id, status,
            to_char(valid_from, 'YYYY-MM-DD HH24:MI:SS'),

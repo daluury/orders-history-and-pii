@@ -1,7 +1,7 @@
 """Basic scenarios for the SCD2 solution.
 
 Each scenario is a stub: write the data setup, the call and the check.
-The data comes from the generator (``uv run python -m generator --size small --mode dirty``)
+The data comes from the generator (`uv run python -m generator --size small --mode dirty`)
 or from a few rows inserted by hand.
 """
 

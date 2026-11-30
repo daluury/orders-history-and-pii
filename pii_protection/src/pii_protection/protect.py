@@ -2,7 +2,7 @@
 
 Only the contract is fixed here (docs/problem-statement.md, Part B), the bodies are still
 to be written. Signatures can be changed if the design needs it, but then update the
-docstring and docs/pii-protection.md.
+docstring and docs/solutions.md.
 """
 
 from pathlib import Path
@@ -30,7 +30,7 @@ def protect_csv(
     - `email` is replaced by `email_pseudonym` (HMAC: the same email gives the same value)
       and `email_encrypted` (can be reversed with the key);
     - rows with an invalid email go to the quarantine file with the reason, the run goes on;
-    - other fields pass unchanged (names and phone: see docs/decisions.md);
+    - other fields pass unchanged;
     - memory does not grow with the file size.
 
     Returns counters, for example rows read, protected and quarantined.

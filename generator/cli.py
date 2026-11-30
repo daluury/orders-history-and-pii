@@ -1,7 +1,6 @@
 """Command line entry point: uv run python -m generator --size small --mode dirty."""
 
 import argparse
-import json
 import time
 from pathlib import Path
 
@@ -11,18 +10,16 @@ from generator.orders import write_orders
 from generator.users import write_users
 
 
-def generate(size_name: str, mode: str, seed: int, out_dir: Path) -> dict[str, int]:
-    """Generate one dataset into out_dir and return the counters."""
+def generate(size_name: str, mode: str, seed: int, out_dir: Path) -> dict[str, int | str]:
+    """Generate one dataset into out_dir and return a summary (parameters and counters)."""
     size = config.SIZES[size_name]
     out_dir.mkdir(parents=True, exist_ok=True)
-    fake = make_faker(seed)  # one Faker per run, users first, then orders
+    # one Faker for the whole run; the order of the calls below is part of what the seed fixes
+    fake = make_faker(seed)
 
     counters = write_users(fake, size.users, mode, out_dir)
     counters.update(write_orders(fake, size.users, size, mode, out_dir))
-
-    params = {"size": size_name, "mode": mode, "seed": seed, **counters}
-    (out_dir / "params.json").write_text(json.dumps(params, indent=2) + "\n", encoding="utf-8")
-    return params
+    return {"size": size_name, "mode": mode, "seed": seed, **counters}
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -40,13 +37,9 @@ def main(argv: list[str] | None = None) -> None:
 
     out_dir = args.out or Path("data") / f"{args.size}-{args.mode}"
     started = time.perf_counter()
-    params = generate(args.size, args.mode, args.seed, out_dir)
+    summary = generate(args.size, args.mode, args.seed, out_dir)
     elapsed = time.perf_counter() - started
 
     print(f"Written to {out_dir} in {elapsed:.1f} s")
-    for key, value in params.items():
+    for key, value in summary.items():
         print(f"  {key}: {value}")
-
-
-if __name__ == "__main__":
-    main()

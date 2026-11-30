@@ -2,9 +2,6 @@
 .env
 .env.*
 !.env.example
-*.key
-*.pem
-secrets/
 
 # --- generated data, reproduced by `python -m generator` with a seed ---
 data/
@@ -12,14 +9,8 @@ data/
 # --- Python ---
 .venv/
 __pycache__/
-*.egg-info/
-build/
-dist/
 .pytest_cache/
 .ruff_cache/
-.coverage
-htmlcov/
-.ipynb_checkpoints/
 
 # --- dbt ---
 target/
